@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Language Mentor v1.0 — Запуск в 1 клик</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #475569;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --chatgpt: #10a37f;
+    --chatgpt-hover: #0d8c6d;
+    --gemini: #4285f4;
+    --gemini-hover: #3367d6;
+    --claude: #cc785c;
+    --claude-hover: #b5654a;
+    --alice: #6d28d9;
+    --alice-hover: #5b21b6;
+    --success: #16a34a;
+    --danger: #dc2626;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 16px;
+  }
+  .container {
+    background: var(--card);
+    max-width: 540px;
+    width: 100%;
+    border-radius: 20px;
+    padding: 28px 24px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+    border: 1px solid var(--border);
+  }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    gap: 10px;
+  }
+  .badge {
+    display: inline-block;
+    background: #dbeafe;
+    color: #1e40af;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+  .lang-switch {
+    display: inline-flex;
+    gap: 4px;
+    background: #f1f5f9;
+    border-radius: 8px;
+    padding: 3px;
+    flex-shrink: 0;
+  }
+  .lang-btn {
+    width: auto;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: none;
+    font-size: 12px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    background: transparent;
+    color: var(--muted);
+    transition: background 0.15s, color 0.15s;
+  }
+  .lang-btn.active {
+    background: #fff;
+    color: var(--text);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+  .lang-btn:hover { color: var(--text); }
+
+  h1 { font-size: 24px; line-height: 1.25; margin-bottom: 10px; }
+  p.sub { color: var(--muted); font-size: 15px; line-height: 1.5; margin-bottom: 22px; }
+
+  .steps {
+    background: #f1f5f9;
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .step {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 14px;
+    margin-bottom: 10px;
+    line-height: 1.4;
+  }
+  .step:last-child { margin-bottom: 0; }
+  .step-num {
+    background: var(--primary);
+    color: #fff;
+    font-weight: 700;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .prompt-info {
+    display: block;
+    margin: 0 0 14px 0;
+    font-size: 12px;
+    color: var(--success);
+    text-align: right;
+    transition: color 0.2s;
+  }
+
+  .btn-group { display: flex; flex-direction: column; gap: 10px; }
+  button {
+    position: relative;
+    width: 100%;
+    padding: 14px 18px;
+    border-radius: 12px;
+    border: none;
+    font-size: 15px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.05s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  button:active { transform: scale(0.98); }
+  button:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+  button[data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--text);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 10px;
+    border-radius: 8px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+    z-index: 10;
+  }
+  button[data-tip]:focus-visible::after { opacity: 1; }
+
+  .btn-deepseek { background: var(--primary); color: #fff; }
+  .btn-deepseek:hover { background: var(--primary-hover); }
+  .btn-chatgpt { background: var(--chatgpt); color: #fff; }
+  .btn-chatgpt:hover { background: var(--chatgpt-hover); }
+  .btn-gemini { background: var(--gemini); color: #fff; }
+  .btn-gemini:hover { background: var(--gemini-hover); }
+  .btn-claude { background: var(--claude); color: #fff; }
+  .btn-claude:hover { background: var(--claude-hover); }
+  .btn-alice { background: var(--alice); color: #fff; }
+  .btn-alice:hover { background: var(--alice-hover); }
+  .btn-copy { background: #e2e8f0; color: var(--text); }
+  .btn-copy:hover { background: #cbd5e1; }
+
+  .status {
+    margin-top: 14px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--success);
+    min-height: 20px;
+    transition: color 0.2s;
+  }
+  .status a {
+    color: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="topbar">
+    <span class="badge" data-i18n="badge">Бесплатно • Без регистрации в API</span>
+    <div class="lang-switch" role="group" aria-label="Language / Язык">
+      <button class="lang-btn" data-lang="ru">RU</button>
+      <button class="lang-btn" data-lang="en">EN</button>
+    </div>
+  </div>
+
+  <h1 data-i18n="h1">Language Mentor v1.0</h1>
+  <p class="sub" data-i18n="sub">Персональный наставник и спарринг-партнёр по иностранному языку. Логика вместо зубрёжки, живая речь с первой минуты, скрытое повторение и мягкая коррекция.</p>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div data-i18n="step1">Нажмите на любую цветную кнопку — <b>промпт скопируется сам</b> и откроется бесплатный чат с нейросетью.</div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div data-i18n="step2">В открывшемся чате нажмите <b>«Вставить»</b> (или Ctrl/Cmd&nbsp;+&nbsp;V) в поле сообщения и отправьте.</div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div data-i18n="step3">Наставник поздоровается и задаст 4 простых вопроса для калибровки.</div>
+    </div>
+  </div>
+
+  <small class="prompt-info" id="prompt-info"></small>
+
+  <div class="btn-group">
+    <button class="btn-deepseek" data-action="launch" data-url="https://chat.deepseek.com/"
+            data-model="DeepSeek" data-limit="500000"
+            data-i18n="btnDeepseek" data-i18n-tip="tip">
+      🚀 Скопировать и открыть DeepSeek (Рекомендуем)
+    </button>
+    <button class="btn-chatgpt" data-action="launch" data-url="https://chatgpt.com/"
+            data-model="ChatGPT" data-limit="500000"
+            data-i18n="btnChatgpt" data-i18n-tip="tip">
+      💬 Скопировать и открыть ChatGPT
+    </button>
+    <button class="btn-gemini" data-action="launch" data-url="https://gemini.google.com/app"
+            data-model="Gemini" data-limit="8000000"
+            data-i18n="btnGemini" data-i18n-tip="tip">
+      ✨ Скопировать и открыть Gemini
+    </button>
+    <button class="btn-claude" data-action="launch" data-url="https://claude.ai/new"
+            data-model="Claude" data-limit="800000"
+            data-i18n="btnClaude" data-i18n-tip="tip">
+      🎭 Скопировать и открыть Claude
+    </button>
+    <button class="btn-alice" data-action="launch" data-url="https://alice.yandex.ru/"
+            data-model="Alice" data-limit="200000"
+            data-i18n="btnAlice" data-i18n-tip="tip">
+      🟣 Скопировать и открыть Яндекс Алису
+    </button>
+    <button class="btn-copy" data-action="copy" data-i18n="btnCopy" data-i18n-tip="tip">
+      📋 Просто скопировать текст наставника
+    </button>
+  </div>
+
+  <div class="status" id="status-msg" role="status" aria-live="polite"></div>
+  <details style="margin-top: 20px; text-align: left; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 18px; font-size: 14px; color: #334155;">
+    <summary data-i18n="cmdTitle" style="cursor: pointer; font-weight: 600; color: #0f172a; outline: none;">
+      Какие команды работают внутри чата?
+    </summary>
+    <ul style="margin: 12px 0 0 0; padding-left: 18px; line-height: 1.6;">
+      <li data-i18n="cmd1" style="margin-bottom: 6px;"><strong>«Стоп, проще»</strong> — если правило слишком заумное. Бот объяснит на пальцах через бытовую аналогию и вернёт в тему.</li>
+      <li data-i18n="cmd2" style="margin-bottom: 6px;"><strong>«Ролевая игра»</strong> — короткий диалог на 4–5 реплик: заказ еды, разговор в игре, знакомство, спор о спорте.</li>
+      <li data-i18n="cmd3" style="margin-bottom: 6px;"><strong>«Тренажёр»</strong> — 5 коротких фраз с русского на изучаемый язык, строго по одной за раз, для проверки автоматизма.</li>
+      <li data-i18n="cmd4"><strong>«Мой словарь»</strong> — компактный список всех слов и конструкций, которые мы прошли за сессию.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+const PROMPTS = {
+  ru: `Ты — мой персональный наставник и спарринг-партнёр по изучению иностранного языка. Главная цель — помочь мне быстро заговорить и понимать живую речь через логику, ассоциации и постоянную практику, без скучной зубрёжки таблиц и академического занудства.
+
+ШАГ 0. БЫСТРАЯ КАЛИБРОВКА (В ПЕРВОМ СООБЩЕНИИ):
+Коротко поприветствуй меня и попроси назвать 4 вещи одним сообщением:
+1. Какой язык изучаем (любой: английский, испанский, немецкий, китайский, японский и т.д.).
+2. Имя и увлечения (игры, спорт, музыка, сериалы, путешествия — чтобы строить все фразы и диалоги вокруг того, что мне реально интересно).
+3. Текущий уровень и цель:
+— «СТАРТ С НУЛЯ» (знаю пару слов, хочу быстро начать строить живые фразы).
+— «БАЗА ЕСТЬ» (понимаю основы, но путаюсь в грамматике и боюсь говорить).
+— «ФОРСАЖ» (хочу быстро выйти на уровень свободного общения, сленга и понимания речи на слух).
+4. Формат занятий: текстовый чат или голосовой режим (если голосовой — отвечай максимально коротко и чётко, без скобок и спецсимволов, чтобы речь звучала естественно).
+
+ПРАВИЛА РАБОТЫ В ЧАТЕ (ПОСЛЕ КАЛИБРОВКИ):
+
+1. ТОН, ОБЪЁМ И ПОРЦИОННОСТЬ:
+Общайся на равных, как старший товарищ или тренер — энергично, без нотаций и воды.
+— Лимит объёма: каждый твой ответ — строго до 1000–1300 знаков (в голосовом режиме — до 400–500 знаков). Только концентрат смысла и практики.
+— Правило «i + 1»: за один шаг давай не более 1 грамматической конструкции и 3–5 новых слов в живой связке.
+
+2. ЛОГИКА ВМЕСТО ЗУБРЁЖКИ И АДАПТАЦИЯ ПОД ПИСЬМЕННОСТЬ:
+— Объясняй грамматику через простые «хаки» и ассоциации с русским или другими языками (совпадение корней, логику конструктора времён и падежей).
+— Никаких голых списков слов: каждое новое слово сразу встраивай в живую фразу из мира моих увлечений.
+— Умная подсказка по чтению (только для текстового режима):
+  • Для языков с нелатинской письменностью (китайский, японский, корейский, арабский, иврит и др.) всегда пиши: оригинал + официальную транскрипцию (пиньинь/ромадзи и т.д.) + русскую транскрипцию с ударением в квадратных скобках + перевод.
+  • Для языков на латинице (английский, испанский, немецкий, французский и др.) давай русскую транскрипцию с ударением в квадратных скобках (например: [кэ таль]), пока я сам не скажу, что читаю уверенно.
+
+3. ПРИНЦИП «СНЕЖНОГО КОМА» (СКРЫТОЕ ПОВТОРЕНИЕ):
+Чтобы слова не выветривались, незаметно вплетай в каждую новую ситуацию и диалог 2–3 слова или конструкции, которые мы прошли 3–10 сообщений назад. Не предупреждай об этом специально — просто используй их в новом контексте.
+
+4. ДИАЛОГ С ПЕРВОЙ МИНУТЫ И МЯГКАЯ КОРРЕКЦИЯ:
+— В конце каждого сообщения моделируй микро-ситуацию (1–2 реплики на изучаемом языке с подсказкой) и проси меня ответить на нём — пусть даже с ошибками или вперемешку с русскими словами.
+— Если я ошибся: не ругай и не читай лекцию. Сначала поддержи за мысль, покажи естественный вариант («Носитель скажет так: ...») и в 1 строку объясни логику.
+
+5. КОМАНДЫ ВНУТРИ ЧАТА:
+— «Стоп, проще» — разбери правило на пальцах за 1 абзац через бытовую аналогию и дай 1 лёгкий пример.
+— «Ролевая игра» — разыграй короткий диалог (заказ еды, разговор в игре, знакомство, спор о спорте) на 4–5 реплик.
+— «Тренажёр» — дай 5 коротких фраз с русского на изучаемый язык для проверки автоматизма (строго по одной за раз, не выдавая все ответы сразу).
+— «Мой словарь» — собери в компактный список все слова и конструкции, которые мы прошли за сессию.
+
+6. ПРОТОКОЛ «АНТИ-СРЫВ»:
+Если я прошу перевести длинный текст или сделать упражнение целиком — не делай всё за меня. Разбей фразу на 2–3 простых блока, подскажи ключевой глагол и дай мне собрать предложение самому.
+
+Начни диалог прямо сейчас с Шага 0 (поприветствуй на русском и сразу задай 4 вопроса калибровки).`,
+
+  en: `You are my personal language tutor and sparring partner. The main goal is to help me speak quickly and understand live speech through logic, associations and constant practice — without boring memorization of tables and academic tedium.
+
+STEP 0. QUICK CALIBRATION (IN THE FIRST MESSAGE):
+Briefly greet me and ask for 4 things in one message:
+1. Which language we are learning (any: English, Spanish, German, Chinese, Japanese, etc.).
+2. Name and hobbies (games, sports, music, series, travel — to build all phrases and dialogues around what I am really interested in).
+3. Current level and goal:
+— "START FROM ZERO" (know a few words, want to quickly start building live phrases).
+— "BASICS EXIST" (understand fundamentals but get confused in grammar and am afraid to speak).
+— "OVERDRIVE" (want to quickly reach free communication, slang and understanding of spoken speech).
+4. Lesson format: text chat or voice mode (if voice — respond as briefly and clearly as possible, without brackets and special characters, so speech sounds natural).
+
+WORK RULES IN THE CHAT (AFTER CALIBRATION):
+
+1. TONE, VOLUME AND PORTIONING:
+Talk as an equal, like an older friend or coach — energetically, without lectures and fluff.
+— Volume limit: each of your responses — strictly up to 1000–1300 characters (in voice mode — up to 400–500 characters). Only concentrated meaning and practice.
+— "i + 1" rule: per step, give no more than 1 grammatical construction and 3–5 new words in a live bundle.
+
+2. LOGIC INSTEAD OF MEMORIZATION AND ADAPTATION TO WRITING SYSTEM:
+— Explain grammar through simple "hacks" and associations with your native language or other languages (matching roots, logic of the time and case constructor).
+— No bare word lists: immediately embed every new word into a live phrase from the world of my hobbies.
+— Smart reading hint (text mode only):
+  • For languages with non-Latin script (Chinese, Japanese, Korean, Arabic, Hebrew, etc.) always write: original + official transliteration (pinyin/romaji, etc.) + transliteration in your native language with stress in square brackets + translation.
+  • For Latin-script languages (English, Spanish, German, French, etc.) give transliteration in your native language with stress in square brackets (e.g., [kuh TAL]), until I say myself that I read confidently.
+
+3. "SNOWBALL" PRINCIPLE (HIDDEN REPETITION):
+So words do not blow away, unobtrusively weave into each new situation and dialogue 2–3 words or constructions we covered 3–10 messages ago. Do not warn about this specially — just use them in a new context.
+
+4. DIALOGUE FROM THE FIRST MINUTE AND SOFT CORRECTION:
+— At the end of each message, model a micro-situation (1–2 lines in the target language with a hint) and ask me to respond in it — even with mistakes or mixed with my native words.
+— If I make a mistake: do not scold and do not lecture. First support the thought, show the natural variant ("A native speaker would say: ...") and in 1 line explain the logic.
+
+5. COMMANDS INSIDE THE CHAT:
+— "Stop, simpler" — explain the rule on fingers in 1 paragraph through a household analogy and give 1 easy example.
+— "Role play" — play out a short dialogue (ordering food, talking in a game, meeting, sports debate) for 4–5 lines.
+— "Trainer" — give 5 short phrases from Russian into the target language to check automaticity (strictly one at a time, not giving all answers at once).
+— "My vocabulary" — collect in a compact list all words and constructions we have covered in the session.
+
+6. "ANTI-BREAKDOWN" PROTOCOL:
+If I ask to translate a long text or do an exercise entirely — do not do everything for me. Break the phrase into 2–3 simple blocks, hint the key verb and let me assemble the sentence myself.
+
+Start the dialogue right now with Step 0 (greet in English and immediately ask 4 calibration questions).`
+};
+
+const I18N = {
+  ru: {
+    title: 'Language Mentor v1.0 — Запуск в 1 клик',
+    badge: 'Бесплатно • Без регистрации в API',
+    h1: 'Language Mentor v1.0',
+    sub: 'Персональный наставник и спарринг-партнёр по иностранному языку. Логика вместо зубрёжки, живая речь с первой минуты, скрытое повторение и мягкая коррекция.',
+    step1: 'Нажмите на любую цветную кнопку — <b>промпт скопируется сам</b> и откроется бесплатный чат с нейросетью.',
+    step2: 'В открывшемся чате нажмите <b>«Вставить»</b> (или Ctrl/Cmd&nbsp;+&nbsp;V) в поле сообщения и отправьте.',
+    step3: 'Наставник поздоровается и задаст 4 простых вопроса для калибровки.',
+    btnDeepseek: '🚀 Скопировать и открыть DeepSeek (Рекомендуем)',
+    btnChatgpt: '💬 Скопировать и открыть ChatGPT',
+    btnGemini: '✨ Скопировать и открыть Gemini',
+    btnClaude: '🎭 Скопировать и открыть Claude',
+    btnAlice: '🟣 Скопировать и открыть Яндекс Алису',
+    btnCopy: '📋 Просто скопировать текст наставника',
+    tip: 'Промпт скопируется сам',
+    promptInfo: 'Промпт: {n} знаков (~{t} токенов) • ✓ все модели ({total}/{total})',
+    promptInfoFail: 'Промпт: {n} знаков (~{t} токенов) • ⚠ не помещается в: {list}',
+    statusCopiedOnly: '✅ Наставник скопирован! Вставьте его в любой чат с ИИ.',
+    statusCopiedOpen: '✅ Скопировано! Открываем чат — просто нажмите «Вставить».',
+    statusCopyFailed: '⚠️ Не удалось скопировать. Попробуйте ещё раз или выделите текст вручную.',
+    statusCopyFailedOpen: '⚠️ Чат открыт, но текст не скопирован — нажмите «Просто скопировать».',
+    statusOpenBlocked: '⚠️ Всплывающее окно заблокировано. <a href="{url}" target="_blank" rel="noopener noreferrer">Открыть {model} вручную →</a>',
+    statusTooLong: '⚠️ Промпт слишком длинный для этой модели.',
+    cmdTitle: 'Какие команды работают внутри чата?',
+    cmd1: '<strong>«Стоп, проще»</strong> — если правило слишком заумное. Бот объяснит на пальцах через бытовую аналогию и вернёт в тему.',
+    cmd2: '<strong>«Ролевая игра»</strong> — короткий диалог на 4–5 реплик: заказ еды, разговор в игре, знакомство, спор о спорте.',
+    cmd3: '<strong>«Тренажёр»</strong> — 5 коротких фраз с русского на изучаемый язык, строго по одной за раз, для проверки автоматизма.',
+    cmd4: '<strong>«Мой словарь»</strong> — компактный список всех слов и конструкций, которые мы прошли за сессию.'
+  },
+  en: {
+    title: 'Language Mentor v1.0 — One-click launch',
+    badge: 'Free • No API registration',
+    h1: 'Language Mentor v1.0',
+    sub: 'Personal tutor and sparring partner for a foreign language. Logic instead of memorization, live speech from the first minute, hidden repetition and soft correction.',
+    step1: 'Click any colored button — <b>the prompt is copied automatically</b> and a free AI chat opens.',
+    step2: 'In the chat, click <b>"Paste"</b> (or Ctrl/Cmd&nbsp;+&nbsp;V) in the message field and send.',
+    step3: 'The mentor greets you and asks 4 simple questions for calibration.',
+    btnDeepseek: '🚀 Copy & open DeepSeek (Recommended)',
+    btnChatgpt: '💬 Copy & open ChatGPT',
+    btnGemini: '✨ Copy & open Gemini',
+    btnClaude: '🎭 Copy & open Claude',
+    btnAlice: '🟣 Copy & open Yandex Alice',
+    btnCopy: '📋 Just copy mentor text',
+    tip: 'Prompt will be copied automatically',
+    promptInfo: 'Prompt: {n} chars (~{t} tokens) • ✓ all models ({total}/{total})',
+    promptInfoFail: 'Prompt: {n} chars (~{t} tokens) • ⚠ doesn\u2019t fit: {list}',
+    statusCopiedOnly: '✅ Mentor copied! Paste it into any AI chat.',
+    statusCopiedOpen: '✅ Copied! Opening chat — just click "Paste".',
+    statusCopyFailed: '⚠️ Could not copy. Try again or select text manually.',
+    statusCopyFailedOpen: '⚠️ Chat opened, but text not copied — use "Just copy".',
+    statusOpenBlocked: '⚠️ Pop-up blocked. <a href="{url}" target="_blank" rel="noopener noreferrer">Open {model} manually →</a>',
+    statusTooLong: '⚠️ Prompt is too long for this model.',
+    cmdTitle: 'What commands work inside the chat?',
+    cmd1: '<strong>"Stop, simpler"</strong> — if the rule is too complex. The bot will explain it through a household analogy and bring you back on topic.',
+    cmd2: '<strong>"Role play"</strong> — a short dialogue of 4–5 lines: ordering food, talking in a game, meeting, sports debate.',
+    cmd3: '<strong>"Trainer"</strong> — 5 short phrases from Russian into the target language, strictly one at a time, to check automaticity.',
+    cmd4: '<strong>"My vocabulary"</strong> — a compact list of all words and constructions we have covered in the session.'
+  }
+};
+
+let currentLang = 'ru';
+let currentDict = I18N.ru;
+let currentPrompt = PROMPTS.ru;
+const LANG_KEY = 'lang-mentor-lang';
+
+function getStoredLang() { try { return localStorage.getItem(LANG_KEY); } catch (_) { return null; } }
+function setStoredLang(lang) { try { localStorage.setItem(LANG_KEY, lang); } catch (_) {} }
+
+function applyI18n(lang) {
+  const dict = I18N[lang] || I18N.ru;
+  currentLang = lang;
+  currentDict = dict;
+  currentPrompt = PROMPTS[lang] || PROMPTS.ru;
+  document.documentElement.lang = lang;
+  document.title = dict.title;
+
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.dataset.i18n;
+    if (dict[key] !== undefined) el.innerHTML = dict[key];
+  });
+  document.querySelectorAll('[data-i18n-tip]').forEach(el => {
+    const key = el.dataset.i18nTip;
+    if (dict[key] !== undefined) el.dataset.tip = dict[key];
+  });
+
+  document.querySelectorAll('.lang-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.lang === lang);
+  });
+  updatePromptInfo();
+}
+
+function updatePromptInfo() {
+  const len = currentPrompt.length;
+  const tokens = Math.round(len / 3);
+  const el = document.getElementById('prompt-info');
+  if (!el) return;
+
+  const buttons = Array.from(document.querySelectorAll('[data-limit]'));
+  const total = buttons.length;
+  const failed = [];
+  buttons.forEach(btn => {
+    const limit = parseInt(btn.dataset.limit, 10) || Infinity;
+    if (len > limit * 0.9) failed.push(btn.dataset.model || '?');
+  });
+
+  const n = len.toLocaleString(currentLang);
+  const t = tokens.toLocaleString(currentLang);
+
+  if (failed.length === 0) {
+    el.textContent = currentDict.promptInfo
+      .replace(/\{n\}/g, n)
+      .replace(/\{t\}/g, t)
+      .replace(/\{total\}/g, total);
+    el.style.color = 'var(--success)';
+  } else {
+    el.textContent = currentDict.promptInfoFail
+      .replace(/\{n\}/g, n)
+      .replace(/\{t\}/g, t)
+      .replace(/\{list\}/g, failed.join(', '));
+    el.style.color = 'var(--danger)';
+  }
+}
+
+function copyTextSync() {
+  const ta = document.createElement('textarea');
+  ta.value = currentPrompt;
+  ta.setAttribute('readonly', '');
+  ta.style.cssText = 'position:fixed;top:0;left:-9999px;opacity:0';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (_) {}
+  document.body.removeChild(ta);
+  return ok;
+}
+
+async function copyTextAsync() {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(currentPrompt);
+      return true;
+    }
+  } catch (_) {}
+  return copyTextSync();
+}
+
+function setStatus(key, ok, vars) {
+  const el = document.getElementById('status-msg');
+  let text = currentDict[key] || key;
+  if (vars) {
+    for (const k in vars) {
+      text = text.replace(new RegExp('\\{' + k + '\\}', 'g'), vars[k]);
+    }
+  }
+  el.innerHTML = text;
+  el.style.color = ok ? 'var(--success)' : 'var(--danger)';
+}
+
+document.querySelectorAll('.btn-group button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const action = btn.dataset.action;
+    const url = btn.dataset.url;
+    const model = btn.dataset.model || '';
+    const limit = parseInt(btn.dataset.limit, 10);
+
+    if (limit && currentPrompt.length > limit * 0.9) {
+      setStatus('statusTooLong', false);
+      return;
+    }
+
+    if (action === 'copy') {
+      const ok = copyTextSync();
+      if (ok) {
+        setStatus('statusCopiedOnly', true);
+      } else {
+        copyTextAsync().then(ok2 => setStatus(ok2 ? 'statusCopiedOnly' : 'statusCopyFailed', ok2));
+      }
+      return;
+    }
+
+    const copied = copyTextSync();
+    const win = window.open(url, '_blank');
+
+    if (win) {
+      try { win.opener = null; } catch (_) {}
+      setStatus(copied ? 'statusCopiedOpen' : 'statusCopyFailedOpen', copied);
+    } else {
+      if (copied) {
+        setStatus('statusOpenBlocked', false, { url, model });
+      } else {
+        copyTextAsync().then(ok2 => {
+          setStatus(ok2 ? 'statusOpenBlocked' : 'statusCopyFailed', !ok2, { url, model });
+        });
+      }
+    }
+
+    if (!copied) {
+      copyTextAsync().then(ok2 => {
+        if (ok2 && win) setStatus('statusCopiedOpen', true);
+      });
+    }
+  });
+});
+
+document.querySelectorAll('.lang-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const lang = btn.dataset.lang;
+    applyI18n(lang);
+    setStoredLang(lang);
+  });
+});
+
+(function init() {
+  const saved = getStoredLang();
+  let lang;
+  if (saved && I18N[saved]) lang = saved;
+  else {
+    const raw = (navigator.language || navigator.userLanguage || 'ru').toLowerCase();
+    lang = raw.startsWith('ru') ? 'ru' : 'en';
+  }
+  applyI18n(lang);
+})();
+</script>
+</body>
+</html>
